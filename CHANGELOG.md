@@ -5,6 +5,46 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.2] - 2026-12-13
+
+### 修复
+
+- **适配 DSH core 0.3.0-rc.1 / 0.3.0-rc.2**。0.2.x 的投影读取面在
+  0.3.0 里被整体移除（`sessionProjectionCache.cachedSnapshot` /
+  `cachedPredecessorTitle` 从缓存服务上消失），照旧运行的后果是冷行
+  title/blank 全部失去投影来源。本次把投影读取按运行时能力分层：
+  - **≥ 0.3.0**：live 行走注册表 `sessionProjections.getProjections(session,
+    summaryKeys())`（错误承载快照按 core `projectionsFor` 的容忍策略丢弃
+    投影列而不是废掉整行）；冷行走 `getProjectionsFromCache(header,
+    summaryKeys())`，未命中再退 `getProjectionsFromCache(header, ["title"],
+    { acceptLowerFormatVersion: true })` —— 与 core `summarizeCold` 完全同对
+    的两档（严格现行版本 → 低格式版本 predecessor title）。seeded 头不再
+    预先排除：0.3.0 的存储身份本身绑定 `isSeeded`，core 冷摘要同样按记录
+    供数，`needsLog` 守卫仍把（可能很大的）seeded 日志读挡在外面。
+  - **≤ 0.2.x / ≤ 0.1.5**：原有梯队（元数判别 `cachedSnapshot` + 带 cut 的
+    旧签名 + `cachedPredecessorTitle`）原样保留，继续覆盖已声明的一切旧线。
+  - 其余宿主面逐项核对无变化并实测通过 0.3.0-rc.1：`workspaceRegistry`
+    归档集合与 `enqueueOperation`/`setState`、`sessionPersistence`
+    jsonl 后端 `open/locate`、`SessionStore.flush/store/detachEntered`、
+    `storageDomain.open/table/close` 与 `domain/changed`、
+    `api-session/removed` 转发、Typert (`TypertRemoteService`/
+    `RemoteError`/`remoteErrorOf` + loader `./typert` 自动装载)、
+    `settings.section` / `settings.section.icon` 槽位、客户端 `workspaces`
+    服务。
+- **peer 范围 / 支持矩阵**：三个 `@deepseek-ai/dsh*` peer 各追加
+  `|| ^0.3.0-rc.1`（SemVer 预发布匹配使该子句同时覆盖 `0.3.0-rc.2` 与
+  `0.3.0` 正式版）；`scripts/check-peers.mjs` 的支持矩阵加入
+  `0.3.0-rc.1`、`0.3.0-rc.2`。react peer 放宽为 `^18.3.1 || ^19.0.0`
+  （0.2.3-alpha.2 起 DSH 客户端运行 React 19）。
+- **构建校验**：`scripts/build-client.mjs` 的产物交叉核对改从
+  `lib/client.js` 的 CJS `exports.*` 读取符号表（0.3.0 的包根只剩空 Host 入口
+  `export { apply }`，符号已随动态插件包布局移至 `/client` 子路径），
+  渲染行走增加 `0.3.0-rc.1` 一档；开发依赖
+  `@deepseek-ai/dsh-client-ui-primitives` 升至 `^0.3.0-rc.1`、react 升至
+  `^19.0.0`。
+- 客户端源码无改动（0.3.0 的槽位、locale、`workspaces` 快照面均未变），
+  但 `client/client.js` 产物随工具链重新构建并逐档渲染走查。
+
 ## [0.2.1] - 2026-11-06
 
 ### 修复

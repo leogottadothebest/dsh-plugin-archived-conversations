@@ -31,7 +31,7 @@
  *     wire codec the client mount hands the Remote gateway carries the
  *     factory DSH core ≥ 0.1.7-rc.2 validates (`create()`, not `schema`).
  *     Every supported line is walked separately — 0.1.5, 0.1.7-rc.2, and
- *     0.2.0-rc.2 (the current Desktop runtime).
+ *     0.2.0-rc.2, 0.2.2-rc.1 and 0.3.0-rc.1 (the current Desktop runtime).
  *
  * Run: `pnpm run build:client` (or `node scripts/build-client.mjs`).
  */
@@ -85,7 +85,10 @@ const artifact = [
  * size-suffixed icon names; 0.1.7-rc.2 renamed the set after its stroke
  * weight and dropped the numeric spellings, and 0.2.0-rc.2 kept that surface
  * unchanged (the package's only 0.1.7-rc.2 → 0.2.0-rc.2 diffs are additive:
- * `MenuGroup`/`observeStickyMenuGroups`, `pointerModality`). Each member is a
+ * `MenuGroup`/`observeStickyMenuGroups`, `pointerModality`). 0.3.0-rc.1 kept
+ * the stroke-weight symbol set too — it only moved the exports from the
+ * package root to the `/client` subpath (dynamic plugin package with an empty
+ * Host entry). Each member is a
  * distinct identity (or a real value), so the render walk below tells a live
  * component from the `undefined` a renamed/removed export produces.
  */
@@ -118,16 +121,19 @@ function primitivesSeed(era) {
  * The primitives eras the artifact must render against, oldest first. The
  * last entry is the line this build targets — `assertSeedMatchesPackage`
  * below cross-checks its seed against the installed package, so it must
- * mirror that package's surface. 0.1.7-rc.2, 0.2.0-rc.2 and 0.2.2-rc.1 share
- * one naming era; they are listed separately so a future divergence, or a
- * failure in the render walk, names the line it belongs to instead of blaming
- * "the newest ones".
+ * mirror that package's surface. 0.1.7-rc.2, 0.2.0-rc.2, 0.2.2-rc.1 and
+ * 0.3.0-rc.1 share one naming era (the 0.3.0 package moved its exports to
+ * the `/client` subpath while keeping the same stroke-weight symbol set);
+ * they are listed separately so a future divergence, or a failure in the
+ * render walk, names the line it belongs to instead of blaming "the newest
+ * ones".
  */
 const ERAS = [
   { name: "0.1.5 (size-suffixed icons)", seed: primitivesSeed("size-suffixed") },
   { name: "0.1.7-rc.2 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
   { name: "0.2.0-rc.2 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
-  { name: "0.2.2-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") }
+  { name: "0.2.2-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
+  { name: "0.3.0-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") }
 ];
 
 /**
@@ -139,9 +145,30 @@ const ERAS = [
  * then fails here — naming the symbol — rather than in the browser, where the
  * only symptom is a blank settings panel. A checkout without node_modules
  * skips the check and still gets the render walk.
+ *
+ * The export list moved with the package's layout: up to 0.2.x the package
+ * root (`lib/index.js`) re-exported the whole symbol set as ESM, while 0.3.0
+ * made the root an empty Host entry (`immediately` dynamic plugin package —
+ * `export { apply }` only) and moved the symbols to the `/client` subpath's
+ * CJS factory (`lib/client.js`, `exports.Name = …`). Both locations are
+ * accepted, `/client` first.
  * @returns the installed version the newest era's seed was validated against,
  * or undefined when the package is not installed.
  */
+function primitivesExportNames(dir) {
+  const client = join(dir, "lib/client.js");
+  if (existsSync(client)) {
+    // ≥ 0.3.0: the CJS factory's `exports.X = …` assignments are the surface
+    // the browser module table serves under the package's `/client` id.
+    const text = readFileSync(client, "utf8");
+    return new Set([...text.matchAll(/exports\.([A-Za-z0-9_$]+)/g)].map((match) => match[1]));
+  }
+  const entry = join(dir, "lib/index.js");
+  const statement = /export \{([\s\S]*?)\};/.exec(readFileSync(entry, "utf8"));
+  if (statement === null) throw new Error("could not read the export list of @deepseek-ai/dsh-client-ui-primitives");
+  return new Set(statement[1].split(",").map((name) => name.trim().split(/\s+as\s+/).pop()).filter(Boolean));
+}
+
 function assertSeedMatchesPackage() {
   const dir = join(root, "node_modules/@deepseek-ai/dsh-client-ui-primitives");
   const entry = join(dir, "lib/index.js");
@@ -149,9 +176,7 @@ function assertSeedMatchesPackage() {
     console.warn("warning: @deepseek-ai/dsh-client-ui-primitives is not installed; skipping the seed/package export cross-check (run pnpm install)");
     return undefined;
   }
-  const statement = /export \{([\s\S]*?)\};/.exec(readFileSync(entry, "utf8"));
-  if (statement === null) throw new Error("could not read the export list of @deepseek-ai/dsh-client-ui-primitives");
-  const exported = new Set(statement[1].split(",").map((name) => name.trim().split(/\s+as\s+/).pop()).filter(Boolean));
+  const exported = primitivesExportNames(dir);
   const newest = ERAS[ERAS.length - 1];
   for (const name of Object.keys(newest.seed)) {
     if (!exported.has(name)) {
