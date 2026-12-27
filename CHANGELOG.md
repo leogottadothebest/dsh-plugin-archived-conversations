@@ -5,6 +5,60 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.3] - 2026-12-27
+
+### 修复
+
+- **适配 DSH core 0.4.0-rc.1**。0.3.x 的 peer 范围（`… || ^0.3.0-rc.1`）
+  不含 0.4 行，0.2.2 在 0.4.0-rc.1 上被版本闸门判为
+  `incompatible-version`、整包跳过（`list_bundles` 报
+  `requirements: {@deepseek-ai/dsh-session: …, @deepseek-ai/dsh-typert-protocol: …, @deepseek-ai/dsh-storage-domain: …}`）。
+  本次按 0.4.0-rc.1 实际运行时源码逐项核对契约并迁移：
+  - **peer 范围**：三个 `@deepseek-ai/dsh*` peer 各追加 `|| ^0.4.0-rc.1`
+    （覆盖 0.4.0 预发布与 0.4.x）；`scripts/check-peers.mjs` 支持矩阵加入
+    `0.4.0-rc.1`；devDependencies 的
+    `@deepseek-ai/dsh-client-ui-primitives` 升至 `^0.4.0-rc.1`（并登记进
+    `pnpm-workspace.yaml` 的 release-age 排除联合规则）。
+  - **宿主 · 永久删除改走官方 API**：0.4.0-rc.1 的 `workspaceRegistry`
+    新增 `deleteSession(sessionId)`（停活 → 预留写锁 → 后端删除存史 → 清
+    头索引/workspace 归属/归档与置顶集合 → `workspace/session-deleted`），
+    同时 `SessionPersistence` 新增 `capabilities()` 与 `reserveDeletion()`。
+    插件在运行时提供 `registry.deleteSession` 时改走它，不再自己 `fs.rm`
+    jsonl 制品目录或绕过 core 清理；`SessionAlreadyOwnedError`（附着中的
+    live 根会话仍持有写锁）时 flush → 摘除 live 条目并在有界窗口内重试，
+    也覆盖 `WorkspaceSessionReleaseTimeoutError` 的「释放仍在进行，可重试」
+    语义。注册表拒绝映射为业务错误码：`delete-refused`（有创建者的子会话）、
+    `delete-busy`（写锁被占/释放超时）、`delete-failed`、
+    `unsupported-backend`（后端 `capabilities().delete = false`，如 SQLite）；
+    陈旧归档条目（`WorkspaceUnknownSessionError`）仍自愈清理注册表引用与
+    时间戳。冷行删除后仍由插件补发 `api-session/removed`（core 仍只在
+    `session/disposed` 时发，冷行不会触发）并为每个被删 id（含连带删除的
+    后代）忘掉归档时间戳与日志事实缓存。core < 0.4.0 保留原手动路径。
+  - **客户端 · 关联服务键迁移**：0.4.0-alpha.1 起 Cordis 关联服务键由
+    `remote.<namespace>` 改为 `remote:<namespace>`（点号仅剩临时静默兼容）。
+    客户端控制器读取归档 Remote 的方式改为
+    `ctx.get("remote:archivedSessions") ?? ctx.get("remote.archivedSessions")`
+    —— 新线命中冒号键，旧线回退点号键；`ctx.remote.$mount(TYPERT_REMOTE)`
+    与属性访问不变。
+  - **核对其余契约均未破坏**：工作区存储域升到 v3（workspace 持有
+    environment 而非单一目录）后 `workspaceRegistry.archivedSessionIds`、
+    `archiveSession`、`enqueueOperation`/`requireState`/`setState`、
+    `readSessionHeader`、`list()`/`detachSession` 仍在；客户端
+    `workspaces.list` 快照仍带 `archivedSessionIds` 与 `items[].path`
+    （现为默认 environment 主目录）与 `title`，`projects` 分组继续可用；
+    `sessionProjections.getProjections/getProjectionsFromCache/summaryKeys`、
+    `sessionPersistence.open/locate/read`、`SessionStore.flush/store/detachEntered`、
+    `storageDomain.open/table/close` + `domain/changed`、`api-session/removed`
+    转发（`API_REMOTE_FORWARDED_EVENTS`）、Typert 三件套与 `./typert` 自动
+    装载、`settings.section`/`settings.section.icon` 槽位、locale
+    `register/bind/getLocale`、`slots.inject/register`、primitives 导出符号
+    （Button/Menu/RiskConfirmation/Switch/relativeTime/4 个图标）均与 0.4.0-rc.1
+    运行时一致。
+- **构建校验**：`scripts/build-client.mjs` 渲染走查加入第 6 档
+  `0.4.0-rc.1`；激活用 mock Context 按时代只暴露一种命名空间键
+  （0.4 只给 `remote:archivedSessions`、旧线只给点号键），同时验证新键迁移
+  与旧键回退；产物重建为 769270 bytes，7 个页面状态 × 6 代 primitives 全过。
+
 ## [0.2.2] - 2026-12-13
 
 ### 修复

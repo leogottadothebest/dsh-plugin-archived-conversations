@@ -32,8 +32,12 @@ const IDLE = {
  * constructed after that point).
  */
 function archivedRemote(ctx) {
-  const remote = ctx.get("remote.archivedSessions");
-  if (remote === undefined) throw new Error("archived-conversations: remote.archivedSessions is not mounted");
+  // DSH core ≥ 0.4.0-rc.1 registers associated services under
+  // `remote:<namespace>` (the dot spelling survives only as a temporary silent
+  // alias there); older cores know the dotted key alone. Probe the colon key
+  // first and fall back to the legacy spelling.
+  const remote = ctx.get("remote:archivedSessions") ?? ctx.get("remote.archivedSessions");
+  if (remote === undefined) throw new Error("archived-conversations: remote:archivedSessions is not mounted");
   return remote;
 }
 

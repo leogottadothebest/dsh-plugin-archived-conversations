@@ -86,7 +86,8 @@ interface ArchivedSessionItem {
 
 | DSH core | 状态 |
 | --- | --- |
-| `0.3.0-rc.1`（当前 Desktop）/ `0.3.0-rc.2` | ✅ 已适配（peer 范围 `^0.3.0-rc.1` 同时覆盖 rc.2 与 0.3.0 正式版；投影读取迁移到注册表 `getProjections` / `getProjectionsFromCache`，客户端运行于 React 19） |
+| `0.4.0-rc.1`（当前 Desktop） | ✅ 已适配（peer 范围 `^0.4.0-rc.1` 覆盖 0.4 预发布与 0.4.x；永久删除改走核心 `workspaceRegistry.deleteSession`，客户端 Typert 命名空间读取迁移到 `remote:<namespace>` 关联服务键） |
+| `0.3.0-rc.1` / `0.3.0-rc.2` | ✅ 已适配（peer 范围 `^0.3.0-rc.1` 同时覆盖 rc.2 与 0.3.0 正式版；投影读取迁移到注册表 `getProjections` / `getProjectionsFromCache`，客户端运行于 React 19） |
 | `0.2.2-rc.1` | ✅ 已验证（原生 `settings.section.icon` 槽位 + 导航图标对齐） |
 | `0.2.0-rc.2` | ✅ 兼容（peer 范围放行；宿主/客户端契约逐项核对无变化） |
 | `0.1.7-rc.2` | ✅ 兼容（清单 `create()` 工厂 + 头部绑定的投影缓存 + 笔画名图标） |
@@ -96,6 +97,10 @@ interface ArchivedSessionItem {
 同一份产物在所有线上都能渲染与调用：wire codec 同时携带两个时代的字段，
 投影读取按运行时能力分层（0.3.0 走注册表的 `getProjections`／
 `getProjectionsFromCache`，旧线按声明元数判别 `cachedSnapshot` 签名），
+永久删除同样分层（≥ 0.4.0-rc.1 委托 `workspaceRegistry.deleteSession`——
+带停活、写锁预留、后端删除成员与 `workspace/session-deleted` 宣告；旧线由
+插件自己 flush → detach → 删制品 → 清理注册表），客户端命名空间按
+`remote:<namespace>` 优先、点号旧键回退；
 图标按 `??` 在两代命名间解析；导航图标在
 ≥ 0.2.2-rc.1 上走外壳的原生槽位，旧线自动回退到不改变行几何的 DOM 交换。
 
@@ -133,10 +138,12 @@ pnpm run check                   # 构建 + 宿主守卫 + peer 支持矩阵守�
 2. **激活**：在 mock 的客户端 Context 上真正跑一遍 `apply`——校验
    `settings.section` 与 `settings.section.icon` 两个注册（且两者 id 必须
    相等，外壳只渲染 id 匹配的图标）、每个远程 codec 都带 `create()` 工厂、
-   样式表标签满足 `data-plugin`/`data-plugin-css` 契约；
-3. **渲染**：对 4 个页面状态 × 5 代 primitives 种子（尺寸名 / 笔画名
+   样式表标签满足 `data-plugin`/`data-plugin-css` 契约；其中 0.4.0-rc.1
+   时代的 mock Context 只提供 `remote:archivedSessions` 关联服务键（验证迁移），
+   旧时代只提供 `remote.archivedSessions`（验证回退）；
+3. **渲染**：对 4 个页面状态 × 6 代 primitives 种子（尺寸名 / 笔画名
    0.1.7-rc.2 / 笔画名 0.2.0-rc.2 / 笔画名 0.2.2-rc.1 / 笔画名
-   0.3.0-rc.1）各渲染一遍并遍历
+   0.3.0-rc.1 / 笔画名 0.4.0-rc.1）各渲染一遍并遍历
    结果树，任何元素类型为 `undefined` 立即失败——这正是 primitives 导出
    改名在浏览器里的症状（整页空白）；导航图标也会单独特意渲染一次，并断言
    它带着 `data-dshacv-icon-slot` 标记（旧线回退靠它判断外壳是否已经接管

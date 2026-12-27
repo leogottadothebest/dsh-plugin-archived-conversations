@@ -54,7 +54,10 @@ export const SUPPORTED_CORE_VERSIONS = [
   // 0.3.0-rc.2 is covered by the `^0.3.0-rc.1` clause (SemVer prerelease
   // matching inside one [major, minor, patch]); it is the line this release
   // targets, so the guard pins it before the runtime lands.
-  "0.3.0-rc.2"
+  "0.3.0-rc.2",
+  // 0.4.0-rc.1: the target line of this release (`^0.4.0-rc.1` also accepts
+  // the 0.4.0 prereleases and the 0.4.x stable line).
+  "0.4.0-rc.1"
 ];
 
 const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));

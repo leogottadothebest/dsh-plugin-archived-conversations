@@ -13,8 +13,8 @@ importers:
         version: 4.5.4
     devDependencies:
       '@deepseek-ai/dsh-client-ui-primitives':
-        specifier: ^0.3.0-rc.1
-        version: 0.3.0-rc.1
+        specifier: ^0.4.0-rc.1
+        version: 0.4.0-rc.1
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -27,10 +27,10 @@ importers:
 
 packages:
 
-  '@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1':
-    resolution: {integrity: sha512-oGytZLqlAxZpu66bC+1uwt1R7wwY0wTvbzS1w+Z+i7kyhptqXS7hcv3ZapLVwaVDy364rSJtXon60coPbYoY9w==}
+  '@deepseek-ai/dsh-client-ui-primitives@0.4.0-rc.1':
+    resolution: {integrity: sha512-fKZwl2C+Cc0oigrO0iN5xOP0NcRfneGpQzSXj+CdBDvGXS5CMkHxL4m69YfukWKhZxrFGz2yRisbkBJD4si51w==}
     peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.0
+      '@deepseek-ai/cordis': ~4.3.0
 
   '@esbuild/aix-ppc64@0.28.2':
     resolution: {integrity: sha512-XExcO+dvLKvVtNTibSTBej1NCAbaGhWn9Ww1ZPx80qsahhPFe/8jgWP0IchNe0F3HwkU7n8ejhH8bjonqht8mQ==}
@@ -207,7 +207,7 @@ packages:
 
 snapshots:
 
-  '@deepseek-ai/dsh-client-ui-primitives@0.3.0-rc.1': {}
+  '@deepseek-ai/dsh-client-ui-primitives@0.4.0-rc.1': {}
 
   '@esbuild/aix-ppc64@0.28.2':
     optional: true

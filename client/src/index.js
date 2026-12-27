@@ -50,8 +50,9 @@ installStyles();
 
 async function apply(ctx) {
   // The namespace is created by this mount — so this plugin must not declare
-  // `remote.archivedSessions` in its own inject list (that would park it
-  // forever waiting on itself).
+  // `remote:archivedSessions` (the ≥ 0.4.0 associated-service key; dotted on
+  // older cores) in its own inject list: that would park it forever waiting
+  // on itself.
   const unmountRemote = await ctx.remote.$mount(TYPERT_REMOTE);
 
   const page = new ArchivedConversationsController(ctx);

@@ -31,7 +31,7 @@
  *     wire codec the client mount hands the Remote gateway carries the
  *     factory DSH core ≥ 0.1.7-rc.2 validates (`create()`, not `schema`).
  *     Every supported line is walked separately — 0.1.5, 0.1.7-rc.2, and
- *     0.2.0-rc.2, 0.2.2-rc.1 and 0.3.0-rc.1 (the current Desktop runtime).
+ *     0.2.0-rc.2, 0.2.2-rc.1, 0.3.0-rc.1 and 0.4.0-rc.1 (the current Desktop runtime).
  *
  * Run: `pnpm run build:client` (or `node scripts/build-client.mjs`).
  */
@@ -121,9 +121,10 @@ function primitivesSeed(era) {
  * The primitives eras the artifact must render against, oldest first. The
  * last entry is the line this build targets — `assertSeedMatchesPackage`
  * below cross-checks its seed against the installed package, so it must
- * mirror that package's surface. 0.1.7-rc.2, 0.2.0-rc.2, 0.2.2-rc.1 and
- * 0.3.0-rc.1 share one naming era (the 0.3.0 package moved its exports to
- * the `/client` subpath while keeping the same stroke-weight symbol set);
+ * mirror that package's surface. 0.1.7-rc.2, 0.2.0-rc.2, 0.2.2-rc.1,
+ * 0.3.0-rc.1 and 0.4.0-rc.1 share one naming era (the 0.3.0 package moved
+ * its exports to the `/client` subpath while keeping the same stroke-weight
+ * symbol set; 0.4.0-rc.1 kept the `/client` CJS export table);
  * they are listed separately so a future divergence, or a failure in the
  * render walk, names the line it belongs to instead of blaming "the newest
  * ones".
@@ -133,7 +134,8 @@ const ERAS = [
   { name: "0.1.7-rc.2 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
   { name: "0.2.0-rc.2 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
   { name: "0.2.2-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
-  { name: "0.3.0-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") }
+  { name: "0.3.0-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") },
+  { name: "0.4.0-rc.1 (stroke-weight icons)", seed: primitivesSeed("stroke-weight") }
 ];
 
 /**
@@ -194,7 +196,7 @@ const primitivesVersion = assertSeedMatchesPackage();
  * @param seed - that era's primitives surface.
  * @returns the mount state, the registered section, and the style tags.
  */
-async function activate(seed) {
+async function activate(seed, remoteKey = "remote.archivedSessions") {
   const seeds = {
     react: {
       useEffect: () => {},
@@ -245,7 +247,7 @@ async function activate(seed) {
   sandbox.queueMicrotask = (callback) => { callback(); };
 
   const state = {};
-  const dispose = await factoryExports.apply(mockContext(state));
+  const dispose = await factoryExports.apply(mockContext(state, remoteKey));
   return { state, dispose, styleTags };
 }
 
@@ -326,7 +328,7 @@ function assertCodecs(descriptors) {
 }
 
 /** The mocked client Context: just enough surface for this plugin's apply. */
-function mockContext(state) {
+function mockContext(state, remoteKey) {
   return {
     remote: {
       $mount: async (contribution) => {
@@ -351,7 +353,7 @@ function mockContext(state) {
       }
     },
     effect: (callback) => callback(),
-    get: (key) => key === "remote.archivedSessions"
+    get: (key) => key === remoteKey
       ? { list: async () => ({ ok: true, value: { items: [], archivedSessionIds: [] } }) }
       : undefined,
     logger: { warn: () => {}, error: () => {} }
@@ -374,7 +376,12 @@ function findMarked(node, attribute) {
 }
 
 for (const era of ERAS) {
-  const { state, dispose, styleTags } = await activate(era.seed);
+  // 0.4.0-rc.1 registers the Typert namespace under the associated-service key
+  // `remote:<namespace>`; older lines only know the dotted spelling. Walk the
+  // newest era against the colon key (proving the migration) and the older
+  // eras against the dotted one (proving the legacy fallback still resolves).
+  const remoteKey = era.name.startsWith("0.4.0") ? "remote:archivedSessions" : "remote.archivedSessions";
+  const { state, dispose, styleTags } = await activate(era.seed, remoteKey);
   const at = (what) => `${era.name}: ${what}`;
   const section = state.slots?.["settings.section"];
   if (section === undefined) throw new Error(at("apply registered no settings.section entry"));

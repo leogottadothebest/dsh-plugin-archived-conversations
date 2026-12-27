@@ -19004,8 +19004,8 @@ var IDLE = {
   showBlank: false
 };
 function archivedRemote(ctx) {
-  const remote = ctx.get("remote.archivedSessions");
-  if (remote === void 0) throw new Error("archived-conversations: remote.archivedSessions is not mounted");
+  const remote = ctx.get("remote:archivedSessions") ?? ctx.get("remote.archivedSessions");
+  if (remote === void 0) throw new Error("archived-conversations: remote:archivedSessions is not mounted");
   return remote;
 }
 function errorText(result) {
